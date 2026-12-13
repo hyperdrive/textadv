@@ -1,6 +1,6 @@
 VERDICT: APPROVED
-- Reviewed `git diff origin/main...HEAD`: single commit stripping a leading "to" in cmd_talk (textadv/game.py), plus a regression test `test_talk_with_to` (tests/test_game.py).
-- Reproduced scenario from the ticket: `talk to mira` now matches Mira the Healer and prints her dialogue; `talk mira` still works.
-- Change is minimal, no unrelated rewrites, no debug code or build artifacts.
-- Ran `uv run pytest -q`: 16 passed in 0.09s.
-- Non-blocking nit: the first `if not args` check in cmd_talk (game.py:166-168) is redundant with the second one after the "to" strip; could be collapsed, but harmless.
+- Reviewed `git diff origin/main...HEAD`: single commit changing the give-match in cmd_give (textadv/game.py) from exact equality to bidirectional substring match between npc.wants and the item name.
+- Ticket scenario fixed: Gunnar wants "Torch" and now accepts "Pitch Torch" (`give torch gunnar` succeeds); exact matches still work.
+- Minimal change, no unrelated rewrites, no debug code or build artifacts.
+- Ran `uv run pytest -q`: 17 passed in 0.07s, including new regression test `test_give_matches_partial_item_name`.
+- Non-blocking nit: the bidirectional `in` check could accept odd pairs for very short `wants` strings (e.g. wants="Ice" matching "Dice"); harmless with the current story data.
