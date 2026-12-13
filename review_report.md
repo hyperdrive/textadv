@@ -1,6 +1,6 @@
-VERDICT: CHANGES_REQUESTED
-- Checked commit b365ad2 vs origin/main: story-only change (world.py prose, cli.py intro, one new test). No unrelated rewrites, no debug code. Tolkien inspiration is clear (Greenhollow/Shire, Mirkwood eaves, Dead Marsh, Barrow Hills, athelas, rhyme at the shrine).
-- Ran `uv run pytest -q`: 13 passed in 0.03s, including the new test_story_depth_descriptions_and_dialogue (all named rooms >150 chars, all 5 NPCs have >100-char dialogue hinting the favour chain).
-- Story progression is well supported: each NPC dialogue now explicitly hints the next favour (Mira->salve->Lyriel, Bram->Gunnar, Gunnar->Dorn), and the shrine rhyme summarizes the chain. Good.
-- BLOCKING finding: textadv/game.py:103 — the `map` command still compares `r.name != "Empty Plain"`, but this ticket renamed that room to "The Open Country" (world.py:81). Every one of the ~80 empty plains now renders as a "." landmark, so the map is a wall of dots and no longer distinguishes landmarks from empty squares. Fix: compare against "The Open Country" (or better, add a `landmark` flag to Room so display logic does not depend on a magic string).
-- Non-blocking nit: the room rename also means any other name-coupled logic should be audited; "Dragon's Peak" (game.py:303) was kept unchanged and still works, but a flag would be safer.
+VERDICT: APPROVED
+- Checked commit 7764d3a (fix on top of b365ad2) against origin/main: minimal fix, no unrelated changes, no debug code.
+- Previous blocking finding resolved as suggested: `landmark: bool = False` added to Room (world.py:51), `_set` marks placed rooms as landmarks (world.py:72), and the map command now uses `r.landmark` instead of the magic string (game.py:103). Empty squares render as blanks again.
+- New regression test test_map_distinguishes_landmarks_from_open_country guards this; ran `uv run pytest -q`: 14 passed in 0.04s.
+- Story requirements from round 1 remain met: Tolkien-inspired prose in every named room, dialogue that hints the favour chain (bread->salve->Lyriel, fish->sword->Gunnar->torch->Dorn), shrine rhyme summarising the quest.
+- Remaining non-blocking nit (unchanged, noted in round 1): game.py:303 still keys the win condition off the room name string "Dragon's Peak"; works correctly, but a flag would be more robust.
