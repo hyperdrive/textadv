@@ -20,14 +20,17 @@ class Fighter:
     initiative: int = 0
     is_player: bool = False
     ally_of_player: bool = False
+    weapon: str = ""  # name of the weapon/item wielded, for narration
 
 
 def roll(count: int, sides: int) -> int:
     return sum(random.randint(1, sides) for _ in range(count))
 
 
-def make_player_fighter(hp: int, ac: int, weapon_bonus: int, weapon_damage: int) -> Fighter:
-    return Fighter("You", hp, hp, ac, 1 + weapon_bonus, (1, max(2, weapon_damage)), is_player=True)
+def make_player_fighter(hp: int, ac: int, weapon_bonus: int, weapon_damage: int,
+                        weapon: str = "bare fists") -> Fighter:
+    return Fighter("You", hp, hp, ac, 1 + weapon_bonus, (1, max(2, weapon_damage)),
+                   is_player=True, weapon=weapon)
 
 
 def make_creature_fighter(c: Creature) -> Fighter:
@@ -47,15 +50,20 @@ def attack_roll(attacker: Fighter, defender: Fighter) -> tuple[str, int]:
     """Resolve one attack. Returns (description, damage dealt)."""
     d = roll(1, D20)
     total = d + attacker.attack_bonus
+    if attacker.weapon:
+        verb = "swing" if attacker.is_player else "swings"
+        swing = f"{attacker.name} {verb} the {attacker.weapon}"
+    else:
+        swing = f"{attacker.name} attacks"
     if d == 20:
         dmg = roll(*attacker.damage) * 2
-        return f"CRITICAL HIT! {attacker.name} rolls nat 20 for {dmg} damage.", dmg
+        return f"CRITICAL HIT! {swing} and rolls nat 20 for {dmg} damage!", dmg
     if d == 1:
-        return f"{attacker.name} rolls a nat 1 and stumbles. No damage.", 0
+        return f"{swing} but rolls a nat 1 and stumbles. No damage.", 0
     if total >= defender.ac:
         dmg = roll(*attacker.damage)
-        return f"{attacker.name} attacks: d20({d})+{attacker.attack_bonus}={total} vs AC {defender.ac} — hit for {dmg} damage.", dmg
-    return f"{attacker.name} attacks: d20({d})+{attacker.attack_bonus}={total} vs AC {defender.ac} — miss!", 0
+        return f"{swing}: d20({d})+{attacker.attack_bonus}={total} vs AC {defender.ac} — hit for {dmg} damage!", dmg
+    return f"{swing}: d20({d})+{attacker.attack_bonus}={total} vs AC {defender.ac} — miss!", 0
 
 
 def initiative_order(fighters: list[Fighter]) -> list[Fighter]:
