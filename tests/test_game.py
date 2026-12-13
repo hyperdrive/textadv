@@ -179,3 +179,11 @@ def test_failed_commands_suggest_room_options(game):
     game.x, game.y = 4, 2  # wolf room
     game.command("take bread")
     assert "Grey Wolf" in game.log[-1]
+
+
+def test_give_matches_partial_item_name(game):
+    game.x, game.y = 8, 3  # Gunnar wants "Torch", item is "Pitch Torch"
+    game.inventory.append(Item("Pitch Torch"))
+    game.command("give torch gunnar")
+    assert any(i.name == "Steel Longsword" for i in game.inventory)
+    assert "Gunnar" in game.log[-1]

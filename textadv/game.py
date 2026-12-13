@@ -193,7 +193,8 @@ class Game:
         if item is None:
             self.say(f"You aren't carrying a {item_name}.")
             return
-        if npc.wants and npc.wants.lower() == item.name.lower():
+        wanted = npc.wants.lower() if npc.wants else ""
+        if wanted and (wanted in item.name.lower() or item.name.lower() in wanted):
             self.inventory.remove(item)
             npc.favour_done = True
             self._reward(npc)
