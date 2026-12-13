@@ -100,7 +100,7 @@ class Game:
                     row.append("n")
                 elif r.items:
                     row.append("*")
-                elif r.name != "Empty Plain":
+                elif r.landmark:
                     row.append(".")
                 else:
                     row.append(" ")

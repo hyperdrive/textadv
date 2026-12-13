@@ -130,3 +130,31 @@ def test_dragon_alone_is_likely_death(game):
             break
         g.command("attack")
     assert g.dead
+
+
+def test_story_depth_descriptions_and_dialogue(game):
+    # Tolkien-flavoured prose: every named room has a substantial description
+    named = [(x, y) for x in range(10) for y in range(10)
+             if game.world.room(x, y).name != "The Open Country"]
+    assert len(named) >= 15
+    for x, y in named:
+        assert len(game.world.room(x, y).description) > 150, (x, y)
+    # every NPC has real dialogue that hints at the favour chain
+    npcs = [n for x in range(10) for y in range(10)
+            for n in game.world.room(x, y).npcs]
+    assert len(npcs) == 5
+    for n in npcs:
+        assert len(n.talk) > 100, n.name
+        assert n.wants is not None
+    # the quest chain is hinted at in dialogue
+    all_talk = " ".join(n.talk for n in npcs)
+    for hint in ["salve", "fish", "torch", "blade", "dragon"]:
+        assert hint in all_talk.lower()
+
+
+def test_map_distinguishes_landmarks_from_open_country(game):
+    game.command("map")
+    text = game.log[-1]
+    # only the ~15 named rooms render as landmarks, not the ~85 empty squares
+    assert text.count(".") <= 20
+    assert "@" in text
