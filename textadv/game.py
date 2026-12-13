@@ -198,15 +198,17 @@ class Game:
     def _speak_node(self) -> None:
         state = self.conversation
         node = state["node"]
-        self.say(f"{state['npc'].name} says: \"{node.line}\"")
         options = self._visible_replies(node)
         if not options:
+            self.say(f"{state['npc'].name} says: \"{node.line}\"")
             self.say(f"{state['npc'].name} falls silent. The conversation is over.")
             self.conversation = None
             return
+        lines = [f"{state['npc'].name} says: \"{node.line}\""]
         for i, reply in enumerate(options, 1):
-            self.say(f"  [{i}] {reply.label}")
-        self.say(f"(Reply with 'say <1-{len(options)}', or 'bye' to leave.)")
+            lines.append(f"  [{i}] {reply.label}")
+        lines.append(f"(Reply with 'say <1-{len(options)}', or 'bye' to leave.)")
+        self.say("\n".join(lines))
 
     def _visible_replies(self, node) -> list:
         out = []
@@ -229,7 +231,8 @@ class Game:
             self.say(f"You take your leave of {npc.name}. "
                      f"\"Walk safely,\" {npc.name} says.")
             self.conversation = None
-        elif verb in ("look", "status", "inventory", "i", "help", "map"):
+        elif verb in ("look", "status", "inventory", "i", "help", "map",
+                      "give", "drink"):
             getattr(self, "cmd_" + verb)(*args)
         else:
             self.say("You are in a conversation! Commands here: say <n>, bye, "
