@@ -1,0 +1,6 @@
+VERDICT: APPROVED
+- Reviewed commits 00be5b2 and 1a0c118 against origin/main (876 insertions, all new files; no unrelated rewrites).
+- Checked coverage of the request: ZORK-like engine (textadv/game.py, cli.py), `help` lists all commands (game.py HELP), D&D-flavoured combat minigame with d20 initiative rolls, round-based turns, attack rolls vs AC, crits on nat 20, and a `flee` option (textadv/combat.py, game.py _combat_turn), 10x10 world (world.py SIZE=10, World.rooms 10x10), rescue-the-love quest with dragon at [9,9], allies won via favour chain (bread->salve->Lyriel, fish->sword->Gunnar->longsword->Dorn).
+- Ran `uv run pytest -q`: 12 passed in 0.09s (help listing, 10x10 map, movement/bounds, take/inventory, talk/give, favour chains, healing, combat initiative/flee, combat victory, dragon win with allies, dragon-alone death).
+- No leftover debug code or build artifacts; uv.lock and pyproject.toml are appropriate for the "using uv" requirement.
+- Minor non-blocking notes: `give` can be repeated to duplicate reward items (favour_done is set but not checked); `flee` leaves the player in the same room with the creature still present, so combat can be re-entered — acceptable for a demo.
