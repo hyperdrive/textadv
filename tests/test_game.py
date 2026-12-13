@@ -158,3 +158,18 @@ def test_map_distinguishes_landmarks_from_open_country(game):
     # only the ~15 named rooms render as landmarks, not the ~85 empty squares
     assert text.count(".") <= 20
     assert "@" in text
+
+
+def test_failed_commands_suggest_room_options(game):
+    game.x, game.y = 5, 2  # healer's hut
+    game.command("talk bob")
+    assert "Mira the Healer" in game.log[-1]
+    game.command("take sword")
+    assert "Mira the Healer" in game.log[-1]
+    game.command("fight")
+    assert "nothing here to fight" in game.log[-1]
+    game.command("talk")
+    assert "Mira the Healer" in game.log[-1]
+    game.x, game.y = 4, 2  # wolf room
+    game.command("take bread")
+    assert "Grey Wolf" in game.log[-1]
