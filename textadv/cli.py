@@ -12,7 +12,7 @@ def main(argv: list[str] | None = None) -> int:
     print("Your love Elara has been sent as a sacrifice to the dragon Vorthax.")
     print("Type 'help' for all commands.\n")
     print(game.room().describe())
-    while not (game.won or game.dead):
+    while not (game.won or game.dead or game.quit):
         try:
             line = input("> ")
         except (EOFError, KeyboardInterrupt):

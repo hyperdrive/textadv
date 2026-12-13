@@ -42,6 +42,7 @@ class Game:
         self.allies: list[str] = []
         self.won = False
         self.dead = False
+        self.quit = False
         self.visited = True
         self.combat = None  # active combat state
         self.log: list[str] = []
@@ -77,6 +78,10 @@ class Game:
 
     def cmd_help(self) -> None:
         self.say(HELP)
+
+    def cmd_quit(self) -> None:
+        self.quit = True
+        self.say("Farewell. The valley fades...")
 
     def cmd_look(self) -> None:
         self.say(self.room().describe())
