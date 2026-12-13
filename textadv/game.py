@@ -136,9 +136,21 @@ class Game:
         self.x, self.y = self.x + dx, self.y + dy
         self.say(self.room().describe())
 
+    def _room_options(self) -> str:
+        """Describe what is actually here, for when a command fails."""
+        room = self.room()
+        bits = []
+        if room.npcs:
+            bits.append("people here: " + ", ".join(n.name for n in room.npcs))
+        if room.items:
+            bits.append("things to take: " + ", ".join(i.name for i in room.items))
+        if room.creatures:
+            bits.append("creatures to fight: " + ", ".join(c.name for c in room.creatures))
+        return "; ".join(bits) or "nothing of interest"
+
     def cmd_take(self, *args) -> None:
         if not args:
-            self.say("Take what?")
+            self.say(f"Take what? ({self._room_options()})")
             return
         name = " ".join(args).lower()
         room = self.room()
@@ -148,18 +160,18 @@ class Game:
                 self.inventory.append(item)
                 self.say(f"You take the {item.name}.")
                 return
-        self.say(f"There is no {name} here.")
+        self.say(f"There is no {name} here. ({self._room_options()})")
 
     def cmd_talk(self, *args) -> None:
         if not args:
-            self.say("Talk to whom?")
+            self.say(f"Talk to whom? ({self._room_options()})")
             return
         name = " ".join(args).lower()
         for npc in self.room().npcs:
             if name in npc.name.lower():
                 self.say(f"{npc.name} says: \"{npc.talk}\"")
                 return
-        self.say(f"There is no {name} here to talk to.")
+        self.say(f"There is no {name} here to talk to. ({self._room_options()})")
 
     def cmd_give(self, *args) -> None:
         if len(args) < 2:
@@ -170,7 +182,7 @@ class Game:
         room = self.room()
         npc = next((n for n in room.npcs if npc_name in n.name.lower()), None)
         if npc is None:
-            self.say(f"There is no {npc_name} here.")
+            self.say(f"There is no {npc_name} here. ({self._room_options()})")
             return
         item = next((i for i in self.inventory if item_name in i.name.lower()), None)
         if item is None:
@@ -212,7 +224,7 @@ class Game:
     def cmd_fight(self) -> None:
         room = self.room()
         if not room.creatures:
-            self.say("There is nothing here to fight.")
+            self.say(f"There is nothing here to fight. ({self._room_options()})")
             return
         enemies = [combat.make_creature_fighter(c) for c in room.creatures]
         fighters = [combat.make_player_fighter(self.hp, self.ac,
