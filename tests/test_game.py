@@ -150,3 +150,11 @@ def test_story_depth_descriptions_and_dialogue(game):
     all_talk = " ".join(n.talk for n in npcs)
     for hint in ["salve", "fish", "torch", "blade", "dragon"]:
         assert hint in all_talk.lower()
+
+
+def test_map_distinguishes_landmarks_from_open_country(game):
+    game.command("map")
+    text = game.log[-1]
+    # only the ~15 named rooms render as landmarks, not the ~85 empty squares
+    assert text.count(".") <= 20
+    assert "@" in text

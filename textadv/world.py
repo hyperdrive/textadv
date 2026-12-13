@@ -48,6 +48,7 @@ class Room:
     npcs: list[NPC] = field(default_factory=list)
     creatures: list[Creature] = field(default_factory=list)
     terrain: str = "plain"
+    landmark: bool = False  # named/interesting place (vs. open country)
 
     def describe(self) -> str:
         lines = [f"[{self.x},{self.y}] {self.name}", self.description]
@@ -68,7 +69,7 @@ class World:
         self._build()
 
     def _set(self, x: int, y: int, **kw) -> Room:
-        room = Room(x, y, **kw)
+        room = Room(x, y, landmark=True, **kw)
         self.rooms[x][y] = room
         return room
 
