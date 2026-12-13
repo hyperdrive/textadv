@@ -1,6 +1,6 @@
-VERDICT: APPROVED
-- Reviewed commits 00be5b2 and 1a0c118 against origin/main (876 insertions, all new files; no unrelated rewrites).
-- Checked coverage of the request: ZORK-like engine (textadv/game.py, cli.py), `help` lists all commands (game.py HELP), D&D-flavoured combat minigame with d20 initiative rolls, round-based turns, attack rolls vs AC, crits on nat 20, and a `flee` option (textadv/combat.py, game.py _combat_turn), 10x10 world (world.py SIZE=10, World.rooms 10x10), rescue-the-love quest with dragon at [9,9], allies won via favour chain (bread->salve->Lyriel, fish->sword->Gunnar->longsword->Dorn).
-- Ran `uv run pytest -q`: 12 passed in 0.09s (help listing, 10x10 map, movement/bounds, take/inventory, talk/give, favour chains, healing, combat initiative/flee, combat victory, dragon win with allies, dragon-alone death).
-- No leftover debug code or build artifacts; uv.lock and pyproject.toml are appropriate for the "using uv" requirement.
-- Minor non-blocking notes: `give` can be repeated to duplicate reward items (favour_done is set but not checked); `flee` leaves the player in the same room with the creature still present, so combat can be re-entered — acceptable for a demo.
+VERDICT: CHANGES_REQUESTED
+- Checked commit b365ad2 vs origin/main: story-only change (world.py prose, cli.py intro, one new test). No unrelated rewrites, no debug code. Tolkien inspiration is clear (Greenhollow/Shire, Mirkwood eaves, Dead Marsh, Barrow Hills, athelas, rhyme at the shrine).
+- Ran `uv run pytest -q`: 13 passed in 0.03s, including the new test_story_depth_descriptions_and_dialogue (all named rooms >150 chars, all 5 NPCs have >100-char dialogue hinting the favour chain).
+- Story progression is well supported: each NPC dialogue now explicitly hints the next favour (Mira->salve->Lyriel, Bram->Gunnar, Gunnar->Dorn), and the shrine rhyme summarizes the chain. Good.
+- BLOCKING finding: textadv/game.py:103 — the `map` command still compares `r.name != "Empty Plain"`, but this ticket renamed that room to "The Open Country" (world.py:81). Every one of the ~80 empty plains now renders as a "." landmark, so the map is a wall of dots and no longer distinguishes landmarks from empty squares. Fix: compare against "The Open Country" (or better, add a `landmark` flag to Room so display logic does not depend on a magic string).
+- Non-blocking nit: the room rename also means any other name-coupled logic should be audited; "Dragon's Peak" (game.py:303) was kept unchanged and still works, but a flag would be safer.
