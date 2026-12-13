@@ -201,3 +201,98 @@ def test_combat_narrates_weapon_and_wield(game):
     game.log.clear()
     game.command("attack")
     assert "You swing the Iron Shortsword" in game.log[0]
+
+
+# ---------- multiround, stateful dialogues (TEXTADV-8) ----------
+
+def test_talk_starts_multiround_conversation(game):
+    game.x, game.y = 5, 2  # Mira
+    game.command("talk mira")
+    assert game.conversation is not None
+    assert "Mira the Healer says:" in game.log[-1]
+    assert "[1]" in game.log[-1] and "[2]" in game.log[-1]
+    assert "say <1-" in game.log[-1]
+
+
+def test_conversation_rounds_and_depth(game):
+    game.x, game.y = 5, 2  # Mira
+    game.command("talk mira")
+    # round 2: ask about grief
+    game.command("say 1")
+    assert "Grief is a patient" in game.log[-1]
+    # round 3: ask about the salve
+    game.command("say 1")
+    assert "athelas" in game.log[-1]
+    assert game.conversation is not None
+
+
+def test_conversation_states_are_recorded(game):
+    game.x, game.y = 5, 2  # Mira
+    game.command("talk mira")
+    game.command("say 4")  # tell her about Elara
+    assert "mira_talked" in game.states
+    assert "You will remember this" in "\n".join(game.log)
+
+
+def test_conversation_end_and_bye(game):
+    game.x, game.y = 6, 1  # Bram
+    game.command("talk bram")
+    game.command("say 6")  # nod and leave
+    assert game.conversation is None
+    assert "bram_farewell" in game.states
+    game.command("talk bram")
+    game.command("bye")
+    assert game.conversation is None
+    assert "Walk safely" in game.log[-1]
+
+
+def test_state_gates_a_later_reply(game):
+    game.x, game.y = 5, 2  # Mira
+    game.command("talk mira")
+    first = game.log[-1]
+    # "Ask about Lyriel's sister" is gated on mira_talked: not offered yet
+    assert "Lyriel's sister" not in first
+    game.command("say 4")  # tell her about Elara -> mira_talked
+    assert "mira_talked" in game.states
+    game.command("bye")
+    game.command("talk mira")
+    assert "Lyriel's sister" in game.log[-1]
+
+
+def test_reply_requires_item(game):
+    game.x, game.y = 8, 6  # Lyriel
+    game.command("talk lyriel")
+    assert "healing salve" not in game.log[-1].lower()
+    game.command("bye")
+    game.inventory.append(Item("Healing Salve"))
+    game.command("talk lyriel")
+    assert "healing salve" in game.log[-1].lower()
+
+
+def test_conversation_depth_is_capped_at_six(game):
+    game.x, game.y = 9, 5  # Dorn
+    game.command("talk dorn")
+    rounds = 0
+    for _ in range(20):
+        if game.conversation is None:
+            break
+        game.command("say 1")
+        rounds += 1
+    assert rounds <= 6
+    assert game.conversation is None
+
+
+def test_all_npcs_have_dialogue_trees(game):
+    from textadv.dialogue import MAX_DEPTH, MAX_WIDTH
+    assert MAX_DEPTH == 6 and MAX_WIDTH == 6
+    npcs = [n for x in range(10) for y in range(10)
+            for n in game.world.room(x, y).npcs]
+    assert len(npcs) == 5
+    for n in npcs:
+        assert n.dialogue is not None, n.name
+        # every node line is substantial prose, every node <= 6 replies
+        for node in n.dialogue.nodes.values():
+            assert len(node.line) > 100, (n.name, node.key)
+            assert len(node.replies) <= MAX_WIDTH
+        # opening node offers up to 6 replies
+        assert len(n.dialogue.opening().replies) <= MAX_WIDTH

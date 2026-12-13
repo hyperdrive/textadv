@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from .dialogue import BRAM, DORN, GUNNAR, LYRIEL, MIRA, DialogueTree
+
 SIZE = 10
 
 
@@ -25,6 +27,7 @@ class NPC:
     ally_name: str = ""
     favour_done: bool = False
     talk: str = ""
+    dialogue: DialogueTree | None = None  # multiround, stateful conversation
 
 
 @dataclass
@@ -133,7 +136,8 @@ class World:
                                  "Bring me a warm loaf of village bread; my hands are too busy "
                                  "grinding herbs to bake, and I miss the taste of home. In return "
                                  "I will give you my healing salve — and a word: the elf Lyriel of "
-                                 "the Glade has a sister near death of fever. Salve buys her bow."))])
+                                 "the Glade has a sister near death of fever. Salve buys her bow."),
+                           dialogue=MIRA)])
         self._set(5, 0, name="The Silver Ford",
                   description=("The river runs shallow and bright over grey stones here, cold from "
                                "the mountains. Silver fish flicker in the shallows like coins "
@@ -158,7 +162,8 @@ class World:
                                  "from the ford — my eyes are too dim to spot them now — and I'll "
                                  "give you the sword I carried when I was young and foolish enough "
                                  "to fight. And listen: Gunnar the smith's forge has gone cold since "
-                                 "the bandits took the high road. He'll pay well for fire."))])
+                                 "the bandits took the high road. He'll pay well for fire."),
+                           dialogue=BRAM)])
         self._set(7, 3, name="The Bandit Camp",
                   description=("Tents of stolen canvas ring a fire that has burned so long the "
                                "stones have split. Spits, dice, and a gallows-humor flag. These are "
@@ -186,7 +191,8 @@ class World:
                                  "shadow. And a counsel besides: Captain Dorn of the Watchtower "
                                  "has steel and courage, but no blade fit for a dwarf. Perhaps "
                                  "your blade will find a better home in his hand, and his axe in "
-                                 "your cause."))])
+                                 "your cause."),
+                           dialogue=GUNNAR)])
         self._set(9, 5, name="The Dwarven Watchtower",
                   description=("A squat stone tower of black granite stands against the mountain's "
                                "knee, its walls fitted without mortar, each block carved with the "
@@ -201,7 +207,8 @@ class World:
                                  "farmers. My kin's rings say I should have marched long ago. Give "
                                  "me a blade worthy of my ancestors' steel and my axe is yours to "
                                  "the last breath. No hero slays a dragon alone — remember that, "
-                                 "lad, if you remember nothing else."))])
+                                 "lad, if you remember nothing else."),
+                           dialogue=DORN)])
         self._set(8, 6, name="The Elven Glade",
                   description=("Silver birches stand in a hush of pale light, and the grass is "
                                "studded with small white flowers that open even in shadow. Time "
@@ -215,7 +222,8 @@ class World:
                                  "a true healer's salve, give it to me and I will owe you a debt no "
                                  "gold measures. My bow has feathered a hundred orcs at the pass of "
                                  "the Wood; against the dragon it will not miss. When she is well, "
-                                 "I walk east with you."))])
+                                 "I walk east with you."),
+                           dialogue=LYRIEL)])
         self._set(6, 7, name="The Goblin Warrens",
                   description=("A sunken dell littered with bones, broken shields, and shields not "
                                "yet broken. Smoke seeps from holes in the hillside like breath from "

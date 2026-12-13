@@ -4,6 +4,7 @@ from __future__ import annotations
 import shlex
 
 from . import combat
+from .dialogue import MAX_DEPTH
 from .world import NPC, Creature, Item, World
 
 HELP = """\
@@ -14,7 +15,9 @@ Commands:
   map               - show a 10x10 sketch of the world (you are @)
   take <item>       - pick up an item
   inventory / i     - list what you carry
-  talk <npc>        - talk to someone
+  talk <npc>        - talk to someone (starts a multiround conversation)
+  say <n>           - inside a conversation: choose reply n
+  bye               - inside a conversation: end it politely
   give <item> <npc> - give an item to someone (completes favours)
   fight             - attack the creatures in this room (starts combat mode)
   flee              - only inside combat: try to escape the fight
@@ -45,6 +48,8 @@ class Game:
         self.quit = False
         self.visited = True
         self.combat = None  # active combat state
+        self.conversation = None  # active dialogue state
+        self.states: set[str] = set()  # bag-of-states: dialogue outcomes
         self.log: list[str] = []
 
     # ---------- helpers ----------
@@ -68,6 +73,9 @@ class Game:
         verb, args = parts[0].lower(), parts[1:]
         if self.combat is not None:
             self.combat_command(verb, args)
+            return
+        if self.conversation is not None:
+            self.conversation_command(verb, args)
             return
         getattr(self, "cmd_" + verb, self.cmd_unknown)(*args)
 
@@ -174,9 +182,91 @@ class Game:
         name = " ".join(args).lower()
         for npc in self.room().npcs:
             if name in npc.name.lower():
-                self.say(f"{npc.name} says: \"{npc.talk}\"")
+                if npc.dialogue is not None:
+                    self._start_conversation(npc)
+                else:
+                    self.say(f"{npc.name} says: \"{npc.talk}\"")
                 return
         self.say(f"There is no {name} here to talk to. ({self._room_options()})")
+
+    # ---------- multiround conversations ----------
+
+    def _start_conversation(self, npc: NPC) -> None:
+        self.conversation = {"npc": npc, "node": npc.dialogue.opening(), "round": 1}
+        self._speak_node()
+
+    def _speak_node(self) -> None:
+        state = self.conversation
+        node = state["node"]
+        options = self._visible_replies(node)
+        if not options:
+            self.say(f"{state['npc'].name} says: \"{node.line}\"")
+            self.say(f"{state['npc'].name} falls silent. The conversation is over.")
+            self.conversation = None
+            return
+        lines = [f"{state['npc'].name} says: \"{node.line}\""]
+        for i, reply in enumerate(options, 1):
+            lines.append(f"  [{i}] {reply.label}")
+        lines.append(f"(Reply with 'say <1-{len(options)}', or 'bye' to leave.)")
+        self.say("\n".join(lines))
+
+    def _visible_replies(self, node) -> list:
+        out = []
+        for reply in node.replies:
+            if reply.requires and reply.requires not in self.states:
+                continue
+            if reply.excludes and reply.excludes in self.states:
+                continue
+            if reply.requires_item and not any(
+                    reply.requires_item in i.name.lower() for i in self.inventory):
+                continue
+            out.append(reply)
+        return out
+
+    def conversation_command(self, verb: str, args: list[str]) -> None:
+        if verb == "say":
+            self._say_reply(args)
+        elif verb == "bye":
+            npc = self.conversation["npc"]
+            self.say(f"You take your leave of {npc.name}. "
+                     f"\"Walk safely,\" {npc.name} says.")
+            self.conversation = None
+        elif verb in ("look", "status", "inventory", "i", "help", "map",
+                      "give", "drink"):
+            getattr(self, "cmd_" + verb)(*args)
+        else:
+            self.say("You are in a conversation! Commands here: say <n>, bye, "
+                     "status, inventory, help.")
+
+    def _say_reply(self, args: list[str]) -> None:
+        state = self.conversation
+        if not args or not args[0].isdigit():
+            self.say("Say which? Use 'say <number>' to pick a reply.")
+            return
+        options = self._visible_replies(state["node"])
+        n = int(args[0])
+        if not 1 <= n <= len(options):
+            self.say(f"Say which? Pick a number between 1 and {len(options)}.")
+            return
+        reply = options[n - 1]
+        self.say(f"You say: \"{reply.label}\"")
+        for outcome in reply.states:
+            self.states.add(outcome)
+        if reply.states:
+            self.say(f"(You will remember this: {', '.join(reply.states)}.)")
+        if reply.next is None:
+            npc = state["npc"]
+            self.say(f"{npc.name} nods, and the talk comes to its end.")
+            self.conversation = None
+            return
+        state["round"] += 1
+        state["node"] = state["npc"].dialogue.node(reply.next)
+        if state["round"] > MAX_DEPTH:
+            self.say(f"{state['npc'].name} raises a hand: \"Enough for now, "
+                     f"friend. Go, and come back when there is more to say.\"")
+            self.conversation = None
+            return
+        self._speak_node()
 
     def cmd_give(self, *args) -> None:
         if len(args) < 2:
