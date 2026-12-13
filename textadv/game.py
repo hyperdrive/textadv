@@ -166,6 +166,11 @@ class Game:
         if not args:
             self.say(f"Talk to whom? ({self._room_options()})")
             return
+        if args and args[0].lower() == "to":
+            args = args[1:]
+        if not args:
+            self.say(f"Talk to whom? ({self._room_options()})")
+            return
         name = " ".join(args).lower()
         for npc in self.room().npcs:
             if name in npc.name.lower():
