@@ -45,6 +45,12 @@ def test_take_and_inventory(game):
     assert "Bread Loaf" in game.log[-1]
 
 
+def test_talk_with_to(game):
+    game.x, game.y = 5, 2  # healer
+    game.command("talk to mira")
+    assert "Mira the Healer says:" in game.log[-1]
+
+
 def test_talk_and_give_wrong_item(game):
     game.x, game.y = 5, 2  # healer
     game.command("talk mira")
