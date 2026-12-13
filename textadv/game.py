@@ -233,9 +233,11 @@ class Game:
             self.say(f"There is nothing here to fight. ({self._room_options()})")
             return
         enemies = [combat.make_creature_fighter(c) for c in room.creatures]
+        weapon = self.best_weapon()
         fighters = [combat.make_player_fighter(self.hp, self.ac,
-                                               self.best_weapon().bonus if self.best_weapon() else 0,
-                                               self.best_weapon().damage if self.best_weapon() else 3)]
+                                               weapon.bonus if weapon else 0,
+                                               weapon.damage if weapon else 3,
+                                               weapon.name if weapon else "bare fists")]
         fighters += [combat.make_ally_fighter(a) for a in self.allies]
         fighters += enemies
         order = combat.initiative_order(fighters)
@@ -246,12 +248,15 @@ class Game:
         }
         self.say("--- COMBAT BEGINS (D&D minigame mode) ---")
         self.say("Initiative: " + ", ".join(f"{f.name} ({f.initiative})" for f in order))
-        self.say("Round 1! Your turn: 'attack', 'flee', or 'help'.")
+        w = self.best_weapon()
+        self.say(f"You fight with: {w.name} ({w.damage} dmg, +{w.bonus})." if w
+                 else "You fight with bare fists (3 dmg).")
+        self.say("Round 1! Your turn: 'attack', 'flee', 'status', or 'help'.")
         self._combat_turn("start")
 
     def combat_command(self, verb: str, args) -> None:
         if verb == "help":
-            self.say("Combat commands: attack, flee, status, help.")
+            self.say("Combat commands: attack, flee, status, wield <item>, help.")
             return
         if verb == "status":
             self.cmd_status()
@@ -259,10 +264,38 @@ class Game:
         if verb == "attack":
             self._combat_turn("attack")
             return
+        if verb == "wield":
+            self.cmd_wield(*args)
+            return
         if verb == "flee":
             self._combat_turn("flee")
             return
-        self.say("You are in combat! Commands here: attack, flee, status, help.")
+        self.say("You are in combat! Commands here: attack, flee, status, wield <item>, help.")
+
+    def cmd_wield(self, *args) -> None:
+        if not args:
+            w = self.best_weapon()
+            self.say(f"You wield: {w.name} ({w.damage} dmg, +{w.bonus})." if w
+                     else "You wield nothing — bare fists (3 dmg).")
+            return
+        name = " ".join(args).lower()
+        item = next((i for i in self.inventory if name in i.name.lower()), None)
+        if item is None:
+            self.say(f"You aren't carrying a {name}.")
+            return
+        if not item.weapon:
+            self.say(f"The {item.name} is not a weapon.")
+            return
+        state = self.combat
+        if state is None:
+            self.say("You are not in a fight.")
+            return
+        player = next(f for f in state["order"] if f.is_player)
+        player.attack_bonus = 1 + item.bonus
+        player.damage = (1, max(2, item.damage))
+        player.weapon = item.name
+        self.say(f"You ready the {item.name} ({item.damage} dmg, +{item.bonus}). "
+                 f"Your next attacks use it.")
 
     def _combat_turn(self, action: str) -> None:
         state = self.combat

@@ -187,3 +187,17 @@ def test_give_matches_partial_item_name(game):
     game.command("give torch gunnar")
     assert any(i.name == "Steel Longsword" for i in game.inventory)
     assert "Gunnar" in game.log[-1]
+
+
+def test_combat_narrates_weapon_and_wield(game):
+    game.inventory.append(Item("Steel Longsword", weapon=True, damage=8, bonus=4))
+    game.inventory.append(Item("Iron Shortsword", weapon=True, damage=6, bonus=2))
+    game.x, game.y = 4, 2  # wolf room
+    game.command("fight")
+    assert "You fight with: Steel Longsword" in "\n".join(game.log)
+    game.log.clear()
+    game.command("wield iron")
+    assert "ready the Iron Shortsword" in game.log[-1]
+    game.log.clear()
+    game.command("attack")
+    assert "You swing the Iron Shortsword" in game.log[0]
