@@ -1,0 +1,132 @@
+import random
+
+import pytest
+
+from textadv.game import Game
+from textadv.world import Item
+
+
+@pytest.fixture
+def game():
+    g = Game(seed=42)
+    g.log.clear()
+    return g
+
+
+def test_help_lists_commands(game):
+    game.command("help")
+    text = "\n".join(game.log)
+    for cmd in ["help", "look", "go", "map", "take", "inventory", "talk",
+                "give", "fight", "flee", "attack", "drink", "status", "quit"]:
+        assert cmd in text
+
+
+def test_world_is_10x10(game):
+    assert len(game.world.rooms) == 10
+    assert all(len(col) == 10 for col in game.world.rooms)
+    assert game.world.room(9, 9).name == "Dragon's Peak"
+
+
+def test_go_and_bounds(game):
+    game.command("go west")
+    assert "cannot leave" in game.log[-1]
+    game.command("go east")
+    assert (game.x, game.y) == (1, 0)
+    game.command("go north")
+    assert (game.x, game.y) == (1, 1)
+
+
+def test_take_and_inventory(game):
+    game.x, game.y = 2, 1  # wheat fields
+    game.command("look")
+    game.command("take bread")
+    assert any("Bread" in i.name for i in game.inventory)
+    game.command("inventory")
+    assert "Bread Loaf" in game.log[-1]
+
+
+def test_talk_and_give_wrong_item(game):
+    game.x, game.y = 5, 2  # healer
+    game.command("talk mira")
+    assert "loaf" in "\n".join(game.log)
+    game.inventory.append(Item("Silver Fish"))
+    game.command("give fish mira")
+    assert "doesn't want" in game.log[-1]
+
+
+def test_favour_chain_gives_item_then_ally(game):
+    game.x, game.y = 2, 1
+    game.command("take bread"); game.log.clear()
+    game.x, game.y = 5, 2
+    game.command("give bread mira")
+    assert any("Salve" in i.name for i in game.inventory)
+    game.x, game.y = 8, 6
+    game.command("give salve lyriel")
+    assert "Lyriel" in game.allies
+
+
+def test_favour_sword_wins_dwarf_ally(game):
+    game.inventory.append(Item("Steel Longsword", weapon=True, damage=8, bonus=4))
+    game.x, game.y = 9, 5
+    game.command("give steel longsword dorn")
+    assert "Dorn" in game.allies
+
+
+def test_drink_salve_heals(game):
+    game.inventory.append(Item("Healing Salve", bonus=6))
+    game.hp = 5
+    game.command("drink salve")
+    assert game.hp == 11
+
+
+def test_combat_initiative_and_flee(game):
+    game.x, game.y = 4, 2  # wolf
+    game.command("fight")
+    assert game.combat is not None
+    assert "Initiative" in game.log[1]
+    for _ in range(50):
+        if game.combat is None:
+            break
+        game.command("flee")
+    assert game.combat is None
+    assert not game.dead
+
+
+def test_combat_victory_removes_creature(game):
+    g = Game(seed=1)
+    g.x, g.y = 4, 2
+    g.command("fight")
+    for _ in range(60):
+        if g.combat is None or g.dead:
+            break
+        g.command("attack")
+    assert g.combat is None
+    assert not g.dead
+    assert g.world.room(4, 2).creatures == []
+
+
+def test_dragon_win_with_allies(game):
+    g = game
+    g.inventory.append(Item("Steel Longsword", weapon=True, damage=8, bonus=4))
+    g.allies.extend(["Dorn", "Lyriel"])
+    g.hp = g.max_hp = 60  # seasoned hero for this scenario test
+    g.x, g.y = 9, 9
+    g.command("fight")
+    for _ in range(200):
+        if g.combat is None or g.dead or g.won:
+            break
+        g.command("attack")
+    assert g.won
+    assert "Elara" in "\n".join(g.log)
+
+
+def test_dragon_alone_is_likely_death(game):
+    random.seed(3)
+    g = Game(seed=3)
+    g.x, g.y = 9, 9
+    g.command("fight")
+    for _ in range(100):
+        if g.combat is None or g.dead:
+            break
+        g.command("attack")
+    assert g.dead
