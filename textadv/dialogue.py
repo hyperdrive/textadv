@@ -71,8 +71,8 @@ MIRA = DialogueTree("open", dict([
        _r("Ask her how she bears the grief of the vale.", "grief"),
        _r("Ask what the salve can do.", "salve"),
        _r("Ask about Lyriel's sister.", "lyriel", requires="mira_talked"),
-       _r("Tell her about Elara - everything.", "elara", "mira_talked"),
        _r("Ask if she ever thought of leaving Greenhollow.", "leaving"),
+       _r("Tell her about Elara - everything.", "elara", "mira_talked"),
        _r("Thank her and go.", None, "mira_farewell")),
     _n("grief",
        "How do I bear it? Badly, some days. I have stitched every man in this "
@@ -81,15 +81,15 @@ MIRA = DialogueTree("open", dict([
        "Grief is a patient; you keep it comfortable and you do not let it "
        "make your decisions.",
        _r("Ask what the salve can do.", "salve"),
-       _r("Tell her about Elara.", "elara"),
+       _r("Tell her about Elara.", "elara", "mira_talked"),
        _r("Ask if she ever thought of leaving.", "leaving"),
        _r("Thank her and go.", None, "mira_farewell")),
     _n("salve",
-       "Athelas, honey, and three days of stirring. It closes wounds the way "
+       "athelas, honey, and three days of stirring. It closes wounds the way "
        "sleep closes a bad day. Drink it, don't hoard it - a salve saved for "
        "a rainy day is a wound that never healed. Lyriel's sister needs a "
        "whole pot; bring her mine and I will make do with less.",
-       _r("Tell her about Elara.", "elara"),
+       _r("Tell her about Elara.", "elara", "mira_talked"),
        _r("Ask about Lyriel's sister.", "lyriel", requires="mira_talked"),
        _r("Thank her and go.", None, "mira_blessing", "mira_farewell")),
     _n("elara",
@@ -117,7 +117,7 @@ MIRA = DialogueTree("open", dict([
        "Leave? When the next wain that goes east might carry a child I "
        "delivered? No. Someone stays. That is my whole trick, if you want "
        "it: someone stays, and makes the staying mean something.",
-       _r("Tell her about Elara.", "elara"),
+       _r("Tell her about Elara.", "elara", "mira_talked"),
        _r("Thank her and go.", None, "mira_farewell")),
 ]))
 BRAM = DialogueTree("open", dict([
@@ -348,6 +348,6 @@ LYRIEL = DialogueTree("open", dict([
        "learned to find the eye in any dark. When your fight comes, stand "
        "where he must rear, and I will be in the trees.",
        _r("Offer the healing salve, saying nothing of who sent it.",
-          None, "lyriel_sister_healed"),
+          None, "lyriel_sister_healed", requires_item="salve"),
        _r("Leave her to her watch.", None, "lyriel_farewell")),
 ]))
